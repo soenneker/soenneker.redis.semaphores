@@ -164,7 +164,10 @@ public sealed partial class RedisSemaphore : IRedisSemaphore
             _logger.LogError(exception, "Redis semaphore renewal loop failed ({semaphoreName}, slot {slot})", semaphoreName, slot);
     }
 
-    private static string BuildPermitKey(string semaphoreName, int slot) => $"{{{semaphoreName}}}:semaphore:{slot}";
+    private static string BuildPermitKey(string semaphoreName, int slot) =>
+        (uint)slot < 10
+            ? string.Concat("{", semaphoreName, "}:semaphore:", "0123456789".AsSpan(slot, 1))
+            : $"{{{semaphoreName}}}:semaphore:{slot}";
 
     private static RedisSemaphoreSettings ValidateAndResolve(string semaphoreName, int maxCount, RedisSemaphoreOptions? options)
     {

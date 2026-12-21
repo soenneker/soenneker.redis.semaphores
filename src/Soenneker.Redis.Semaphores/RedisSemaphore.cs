@@ -46,7 +46,7 @@ public sealed partial class RedisSemaphore : IRedisSemaphore
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var slot = (int) (((long) startingSlot + offset) % maxCount);
+            int slot = offset < maxCount - startingSlot ? startingSlot + offset : offset - (maxCount - startingSlot);
             string permitKey = BuildPermitKey(semaphoreName, slot);
             long acquisitionStartedTimestamp = Stopwatch.GetTimestamp();
 
@@ -203,7 +203,7 @@ public sealed partial class RedisSemaphore : IRedisSemaphore
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(semaphoreName);
 
-        if (semaphoreName.Contains('{') || semaphoreName.Contains('}'))
+        if (semaphoreName.AsSpan().ContainsAny('{', '}'))
             throw new ArgumentException("Semaphore names cannot contain Redis hash-tag braces ('{' or '}').", nameof(semaphoreName));
 
         if (maxCount <= 0)

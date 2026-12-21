@@ -19,11 +19,11 @@ public sealed partial class RedisSemaphore
         if (maxCount < 1 || leaseDuration < TimeSpan.FromMilliseconds(1))
             throw new ArgumentOutOfRangeException(nameof(maxCount));
         var token = Guid.NewGuid().ToString("N");
-        int start = RandomUtil.Next(maxCount);
+        int start = maxCount == 1 ? 0 : RandomUtil.Next(maxCount);
         for (var offset = 0; offset < maxCount; offset++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var slot = (int)(((long)start + offset) % maxCount);
+            int slot = offset < maxCount - start ? start + offset : offset - (maxCount - start);
             var key = $"{keyPrefix}:semaphore:{slot}";
             if (await database.StringSetAsync(key, token, leaseDuration, When.NotExists).ConfigureAwait(false))
                 return new RedisSemaphorePermit(key, token);
